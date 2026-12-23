@@ -94,7 +94,12 @@ const checkRequest = (
   return { name, params, redirect } as const;
 };
 
-export const createOAuth = ({ publicUrl, secret, koleo }: OAuthOptions) => {
+export const createOAuth = ({
+  publicUrl,
+  secret,
+  koleo,
+  clients: extraClients,
+}: OAuthOptions) => {
   const clients = { ...CLIENTS, ...extraClients };
   const base = new URL(publicUrl).origin;
   const sealer = new Sealer(secret);
