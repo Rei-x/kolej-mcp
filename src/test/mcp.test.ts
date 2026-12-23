@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "@/app";
 import { Koleo } from "@/kolej/koleo";
 import { Plk } from "@/kolej/plk";
-import { callTool } from "@/mcp/tool";
+import { callTool, toMcpTool } from "@/mcp/tool";
 import { ALL_TOOLS } from "@/tools";
 
 const stations = [
@@ -182,6 +182,21 @@ describe("MCP", () => {
     ];
     for (const [name, args] of calls)
       expect([name, required(name, args)]).toEqual([name, true]);
+  });
+
+  it("marks only parameters without a default as required", () => {
+    const required = Object.fromEntries(
+      ALL_TOOLS.map((t) => [t.name, toMcpTool(t).inputSchema.required ?? []])
+    );
+    expect(required).toEqual({
+      disruptions: [],
+      free_seats: ["from", "to", "train_nr"],
+      my_tickets: [],
+      search_connections: ["from", "to"],
+      seat_plan: ["from", "to", "train_nr"],
+      station_board: ["station"],
+      train_stops: ["operating_day", "train_id"],
+    });
   });
 
   it("hides disruptions without a PLK key but still explains the call", async () => {

@@ -8,6 +8,7 @@ import {
   Koleo,
   planSeats,
   Plk,
+  SessionRejectedError,
   warsawLocal,
   type Seat,
 } from "@/kolej/index.ts";
@@ -177,4 +178,15 @@ test("seatPlan najpierw szuka miejsca na całą trasę, potem na odcinkach", asy
   const [run] = await k.seatPlan("A", "C", { nr: 70 });
   assert.equal(run?.seat?.seat, "30");
   assert.deepEqual(maps, ["1-3"]);
+});
+
+test("sesja bez tokenu odświeżania działa do końca, potem jest odrzucona", async () => {
+  let status = 200;
+  const k = new Koleo({
+    session: { accessToken: "t", expiresAt: Date.now() + 5000 },
+    fetch: async () => json([], status),
+  });
+  assert.deepEqual(await k.activeOrders(), []);
+  status = 401;
+  await assert.rejects(k.activeOrders(), SessionRejectedError);
 });
