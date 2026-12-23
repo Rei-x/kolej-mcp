@@ -490,3 +490,50 @@ describe("strony w przeglądarce", () => {
     expect([other.status, await other.text()]).toEqual([404, "404 Not Found"]);
   });
 });
+
+it("survives a lost refresh response and two refreshes at once", async () => {
+  const valid = new Set(["r0"]);
+  let granted = 0;
+  let down = false;
+  const koleo = new Koleo({
+    fetch: async (_url, init) => {
+      if (down) return new Response("x", { status: 502 });
+      const body = JSON.parse(String(init.body)) as Record<string, string>;
+      if (body.grant_type !== "password" && !valid.delete(body.refresh_token!))
+        return oauthError("invalid_grant");
+      const next = `r${++granted}`;
+      valid.add(next);
+      return Response.json({
+        access_token: `a-${next}`,
+        expires_in: 3600,
+        refresh_token: next,
+      });
+    },
+    retries: 0,
+  });
+  app = createApp({ koleo }, oauthOptions());
+  const first = await tokens();
+  const refresh = (refresh_token: string) =>
+    post("/token", {
+      client_id: "client",
+      grant_type: "refresh_token",
+      refresh_token,
+    });
+
+  down = true;
+  expect((await refresh(first.refresh_token)).status).toBe(503);
+  down = false;
+  const both = await Promise.all([
+    refresh(first.refresh_token),
+    refresh(first.refresh_token),
+  ]);
+  expect(both.map((r) => r.status)).toEqual([200, 200]);
+  const again = await refresh(first.refresh_token);
+  expect(again.status).toBe(200);
+  const next = (await again.json()) as Tokens;
+  expect((await refresh(next.refresh_token)).status).toBe(200);
+
+  vi.useFakeTimers({ now: Date.now() + 180_000, toFake: ["Date"] });
+  expect((await refresh(first.refresh_token)).status).toBe(400);
+  vi.useRealTimers();
+});

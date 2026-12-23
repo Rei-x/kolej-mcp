@@ -32,6 +32,8 @@ const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const DAY = 86_400_000;
 const CODE_TTL = 60_000;
 const REFRESH_TTL = 180 * DAY;
+/** Jak długo ponowione odświeżenie dostaje tę samą sesję co za pierwszym razem. */
+const REPEAT_WINDOW = 120_000;
 const FAILURE_WINDOW = 600_000;
 const MAX_FAILURES = 10;
 
@@ -106,7 +108,27 @@ export const createOAuth = ({
   const sealer = new Sealer(secret);
   const usedCodes = new Map<string, number>();
   const failures = new Map<string, { count: number; until: number }>();
+  const refreshes = new Map<
+    string,
+    { session: Promise<Session>; until: number }
+  >();
   const app = new Hono<AppEnv>();
+
+  /**
+   * Koleo może przyjąć refresh token tylko raz. Gdy odpowiedź zginie albo
+   * klient odświeży dwa razy naraz, ponowienie nie może skończyć sesji.
+   */
+  const refreshOnce = (token: string): Promise<Session> => {
+    const now = Date.now();
+    for (const [key, r] of refreshes) if (r.until < now) refreshes.delete(key);
+    const known = refreshes.get(token);
+    if (known) return known.session;
+    const session = koleo.withSession().refresh(token);
+    refreshes.set(token, { session, until: now + REPEAT_WINDOW });
+    session.catch(() => refreshes.delete(token));
+    return session;
+  };
+
   const issue = (c: Context, session: Session, clientId: string) => {
     const expiresAt = session.expiresAt ?? Date.now() + DAY;
     return c.json(
@@ -324,7 +346,7 @@ export const createOAuth = ({
       if (!refresh?.token || refresh.clientId !== clientId)
         return refuse("invalid_grant");
       try {
-        const session = await koleo.withSession().refresh(refresh.token);
+        const session = await refreshOnce(refresh.token);
         return issue(c, session, clientId);
       } catch (error) {
         if (error instanceof ApiError && isInvalidGrant(error))
