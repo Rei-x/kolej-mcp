@@ -367,6 +367,37 @@ describe("accounts of different people", () => {
     expect((await post("/revoke", { token: "obcy" })).status).toBe(200);
   });
 
+  it("disconnects also when the last refresh response was lost", async () => {
+    let refreshes = 0;
+    app = createApp(
+      {
+        koleo: new Koleo({
+          fetch: async (url, init) => {
+            const body = init.body ? JSON.parse(String(init.body)) : {};
+            return body.grant_type === "refresh_token" && refreshes++
+              ? oauthError("invalid_grant")
+              : koleoFetch(url, init);
+          },
+          retries: 0,
+        }),
+      },
+      oauthOptions()
+    );
+    const ala = await signIn("ala@example.com");
+    const refresh = () =>
+      post("/token", {
+        client_id: "client",
+        grant_type: "refresh_token",
+        refresh_token: ala.refresh_token,
+      });
+    expect((await refresh()).status).toBe(200);
+    expect((await post("/revoke", { token: ala.refresh_token })).status).toBe(
+      200
+    );
+    expect(live.has("ala@example.com")).toBe(false);
+    expect((await refresh()).status).toBe(400);
+  });
+
   it("never repeats a password in logs, pages, tokens or errors", async () => {
     const logs = (["log", "info", "warn", "error", "debug"] as const).map(
       (level) => vi.spyOn(console, level).mockImplementation(() => {})

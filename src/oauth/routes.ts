@@ -362,10 +362,12 @@ export const createOAuth = ({
     const token = field(await c.req.parseBody(), "token");
     const session = sealer.open<Session>("access", token);
     const refresh = sealer.open<Refresh>("refresh", token);
-    const client = koleo.withSession(session);
     try {
-      if (refresh?.token) await client.refresh(refresh.token);
-      await client.logout();
+      const current = refresh?.token
+        ? await refreshOnce(refresh.token)
+        : session;
+      await koleo.withSession(current).logout();
+      if (refresh?.token) refreshes.delete(refresh.token);
     } catch (error) {
       if (
         !(error instanceof AuthError) &&
