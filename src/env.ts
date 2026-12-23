@@ -9,6 +9,12 @@ export interface AppEnv {
     /** Backend credential accepted only through Authorization: Bearer. */
     MCP_AUTH_TOKEN?: string;
     MCP_DEV_MODE?: string;
+    /** Nazwa na stronach w przeglądarce. */
+    SERVER_NAME?: string;
+    /** Kolor stron: odcień 0-360. */
+    UI_HUE?: string;
+    /** Język strony 404: "pl" albo "en". */
+    UI_LANG?: string;
   };
 }
 
