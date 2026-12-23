@@ -6,8 +6,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 
 import type { AppEnv } from "@/env";
+import { wantsHtml } from "@/kit/ui";
 import { buildServer } from "@/mcp/server";
 import type { ToolContext } from "@/mcp/types";
+import { pagesFor } from "@/oauth/page";
 import { createOAuth, type OAuthOptions } from "@/oauth/routes";
 
 /** Constant-time comparison for bearer tokens (mitigates timing leaks). */
@@ -103,5 +105,11 @@ export const createApp = (
     });
     return rejected ? unauthorized(c, true) : response;
   });
+
+  app.notFound((c) =>
+    wantsHtml(c.req.raw)
+      ? c.html(pagesFor(c.env).notFound(), 404)
+      : c.text("404 Not Found", 404)
+  );
   return app;
 };

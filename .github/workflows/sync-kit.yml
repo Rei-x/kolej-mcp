@@ -1,0 +1,50 @@
+# Copies src/kit from mcp-template and opens a pull request when it changed.
+# Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository settings, and a workflow_dispatch trigger in $CHECKS.
+name: Sync kit
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+env:
+  BRANCH: sync-kit
+  CHECKS: check.yml
+  GH_TOKEN: ${{ github.token }}
+  # Folders of src/kit this server uses, separated by spaces.
+  PARTS: ui
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone --quiet --depth 1 https://github.com/Rei-x/mcp-template "$RUNNER_TEMP/template"
+          source_sha=$(git -C "$RUNNER_TEMP/template" rev-parse HEAD)
+          for part in $PARTS; do
+            rsync --archive --delete "$RUNNER_TEMP/template/src/kit/$part/" "src/kit/$part/"
+          done
+          git add src/kit
+          if git diff --cached --quiet; then
+            echo "src/kit is up to date"
+            exit 0
+          fi
+          git switch --create "$BRANCH"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet --message "Sync src/kit from mcp-template"
+          git push --force origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$BRANCH" --title "Sync src/kit from mcp-template" \
+              --body "Copies \`src/kit\` from Rei-x/mcp-template@$source_sha."
+          fi
+          # Pull requests opened with GITHUB_TOKEN do not start checks on their own.
+          gh workflow run "$CHECKS" --ref "$BRANCH"

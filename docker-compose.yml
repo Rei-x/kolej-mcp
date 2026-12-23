@@ -11,3 +11,6 @@ services:
       KOLEO_EMAIL: ${KOLEO_EMAIL:-}
       KOLEO_PASSWORD: ${KOLEO_PASSWORD:-}
       PLK_API_KEY: ${PLK_API_KEY:-}
+      SERVER_NAME: ${SERVER_NAME:-}
+      UI_HUE: ${UI_HUE:-}
+      UI_LANG: ${UI_LANG:-}
