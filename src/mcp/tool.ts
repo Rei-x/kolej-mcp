@@ -101,7 +101,9 @@ export const callTool = async (
 export const toMcpTool = (tool: AnyToolDefinition): McpTool => ({
   ...(tool.annotations === undefined ? {} : { annotations: tool.annotations }),
   description: tool.description,
+  // `input`, bo inaczej pola z wartością domyślną są w schemacie wymagane.
   inputSchema: z.toJSONSchema(tool.inputSchema, {
+    io: "input",
     unrepresentable: "any",
   }) as McpTool["inputSchema"],
   name: tool.name,

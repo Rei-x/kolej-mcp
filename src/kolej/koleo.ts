@@ -163,7 +163,9 @@ export class Koleo {
   private async session(): Promise<Session> {
     const s = this.current;
     if (!s) return this.once(() => this.login());
-    if (s.expiresAt && s.expiresAt < Date.now() + 30_000) return this.renew(s);
+    const renewable = Boolean(s.refreshToken || this.options.password);
+    if (renewable && s.expiresAt && s.expiresAt < Date.now() + 30_000)
+      return this.renew(s);
     return s;
   }
 
