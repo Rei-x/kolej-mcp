@@ -48,7 +48,7 @@ jobs:
         run: |
           code_sha=$(git log -1 --first-parent --format=%H -- . ':(exclude)docs' ':(exclude,glob)*.md')
           if docker buildx imagetools inspect "$IMAGE:$code_sha" > /dev/null 2>&1; then
-            [ "$code_sha" = "$SHA" ] || docker buildx imagetools create -t "$IMAGE:$SHA" "$IMAGE:$code_sha"
+            [ "$code_sha" = "$SHA" ] || docker buildx imagetools create --prefer-index=false -t "$IMAGE:$SHA" "$IMAGE:$code_sha"
             echo "found=true" >> "$GITHUB_OUTPUT"
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
