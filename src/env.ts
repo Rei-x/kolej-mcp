@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { Koleo } from "@/kolej/koleo";
 import { Plk } from "@/kolej/plk";
 import type { ToolContext } from "@/mcp/types";
@@ -10,6 +12,23 @@ export interface AppEnv {
   };
 }
 
+const clientsSchema = z.record(
+  z.url({ protocol: /^https$/ }),
+  z.string().min(1)
+);
+
+const clientsFromEnv = (value?: string) => {
+  if (!value) return undefined;
+  try {
+    return clientsSchema.parse(JSON.parse(value));
+  } catch (error) {
+    throw new Error(
+      'OAUTH_CLIENTS must be JSON like {"https://app.example/callback":"Name"}.',
+      { cause: error }
+    );
+  }
+};
+
 /** Logowanie kontem Koleo działa, gdy ustawione są obie zmienne. */
 export const oauthFromEnv = (env = process.env) => {
   const { OAUTH_SECRET: secret, PUBLIC_URL: publicUrl } = env;
@@ -18,7 +37,7 @@ export const oauthFromEnv = (env = process.env) => {
     throw new Error(
       "Set both PUBLIC_URL and OAUTH_SECRET (at least 32 characters)."
     );
-  return { publicUrl, secret };
+  return { clients: clientsFromEnv(env.OAUTH_CLIENTS), publicUrl, secret };
 };
 
 export const contextFromEnv = (env = process.env): ToolContext => ({
