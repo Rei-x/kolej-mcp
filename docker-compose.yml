@@ -1,0 +1,12 @@
+services:
+  mcp:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      OAUTH_SECRET: ${OAUTH_SECRET:-}
+      KOLEO_EMAIL: ${KOLEO_EMAIL:-}
+      KOLEO_PASSWORD: ${KOLEO_PASSWORD:-}
+      PLK_API_KEY: ${PLK_API_KEY:-}
