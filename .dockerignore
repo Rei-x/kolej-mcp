@@ -1,15 +1,7 @@
-.git
-.github
-.env
-.env.*
-!.env.example
-node_modules
-dist
-coverage
-*.log
-.DS_Store
-.cursor
-.claude
-.agents
-**/*.test.ts
-vitest.config.ts
+# Only what the build copies.
+*
+!package.json
+!bun.lock
+!tsconfig.json
+!src
+src/test
