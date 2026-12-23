@@ -15,6 +15,8 @@ export interface OAuthOptions {
   publicUrl: string;
   secret: string;
   koleo: Koleo;
+  /** Dodatkowe aplikacje tego serwera: dokładny adres powrotu -> nazwa. */
+  clients?: Record<string, string>;
 }
 
 /** Dokładne adresy powrotu, żeby cudza aplikacja nie mogła wyłudzić sesji. */
@@ -32,8 +34,11 @@ const REFRESH_TTL = 180 * DAY;
 const FAILURE_WINDOW = 600_000;
 const MAX_FAILURES = 10;
 
-const clientName = (redirect: string): string | undefined => {
-  if (Object.hasOwn(CLIENTS, redirect)) return CLIENTS[redirect];
+const clientName = (
+  clients: Record<string, string>,
+  redirect: string
+): string | undefined => {
+  if (Object.hasOwn(clients, redirect)) return clients[redirect];
   if (!URL.canParse(redirect)) return undefined;
   const url = new URL(redirect);
   return url.protocol === "http:" &&
@@ -69,10 +74,13 @@ const field = (form: Record<string, unknown>, name: string): string => {
   return typeof value === "string" ? value : "";
 };
 
-const checkRequest = (source: Record<string, unknown>) => {
+const checkRequest = (
+  clients: Record<string, string>,
+  source: Record<string, unknown>
+) => {
   const params = Object.fromEntries(PARAMS.map((n) => [n, field(source, n)]));
   const redirect = field(params, "redirect_uri");
-  const name = clientName(redirect);
+  const name = clientName(clients, redirect);
   if (name === undefined || !params.client_id)
     return { error: "Tej aplikacji nie ma na liście dozwolonych." } as const;
   if (
@@ -87,6 +95,7 @@ const checkRequest = (source: Record<string, unknown>) => {
 };
 
 export const createOAuth = ({ publicUrl, secret, koleo }: OAuthOptions) => {
+  const clients = { ...CLIENTS, ...extraClients };
   const base = new URL(publicUrl).origin;
   const sealer = new Sealer(secret);
   const usedCodes = new Map<string, number>();
@@ -152,7 +161,9 @@ export const createOAuth = ({ publicUrl, secret, koleo }: OAuthOptions) => {
     if (
       !Array.isArray(uris) ||
       uris.length === 0 ||
-      !uris.every((u) => typeof u === "string" && clientName(u) !== undefined)
+      !uris.every(
+        (u) => typeof u === "string" && clientName(clients, u) !== undefined
+      )
     )
       return c.json({ error: "invalid_redirect_uri" }, 400);
     return c.json(
@@ -186,7 +197,7 @@ export const createOAuth = ({ publicUrl, secret, koleo }: OAuthOptions) => {
     );
 
   app.get("/authorize", (c) => {
-    const request = checkRequest(c.req.query());
+    const request = checkRequest(clients, c.req.query());
     if (request.error !== undefined)
       return c.html(errorPage(request.error), 400);
     protect(c, request.redirect);
@@ -223,7 +234,7 @@ export const createOAuth = ({ publicUrl, secret, koleo }: OAuthOptions) => {
 
   app.post("/authorize", async (c) => {
     const form = await c.req.parseBody();
-    const request = checkRequest(form);
+    const request = checkRequest(clients, form);
     if (request.error !== undefined)
       return c.html(errorPage(request.error), 400);
     protect(c, request.redirect);

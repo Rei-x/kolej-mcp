@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApp } from "@/app";
+import { oauthFromEnv } from "@/env";
 import { Koleo } from "@/kolej/koleo";
 import { Plk } from "@/kolej/plk";
 
@@ -429,4 +430,31 @@ it("lists seats and tickets only when an account is connected", async () => {
     "train_stops",
   ]);
   expect(await names(app)).toContain("my_tickets");
+});
+
+it("lets in an extra application only by its exact callback address", async () => {
+  const callback = "https://gateway.example/oauth/callback";
+  const env = {
+    OAUTH_CLIENTS: JSON.stringify({ [callback]: "Bramka" }),
+    OAUTH_SECRET: "s".repeat(32),
+    PUBLIC_URL: "https://kolej.example",
+  };
+  const page = (redirect_uri: string) =>
+    app.request(
+      `/authorize?${new URLSearchParams({ ...params, redirect_uri })}`
+    );
+  expect((await page(callback)).status).toBe(400);
+  app = createApp(
+    { koleo: new Koleo({ fetch: fakeFetch }) },
+    oauthFromEnv(env)
+  );
+  const allowed = await page(callback);
+  expect(allowed.status).toBe(200);
+  expect(await allowed.text()).toContain("Bramka");
+  expect((await page(`${callback}/x`)).status).toBe(400);
+  expect((await page(CAPY)).status).toBe(200);
+  for (const OAUTH_CLIENTS of ["nie json", '{"http://gateway.example/":"x"}'])
+    expect(() => oauthFromEnv({ ...env, OAUTH_CLIENTS })).toThrow(
+      "OAUTH_CLIENTS"
+    );
 });

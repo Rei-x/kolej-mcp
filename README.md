@@ -51,7 +51,7 @@ Konto założone przez Google potrzebuje hasła, które ustawia się na <https:/
 
 Odłączenie konta: usuń połączenie w aplikacji. Aplikacja, która obsługuje `/revoke`, unieważni też sesję w Koleo. Zmiana `OAUTH_SECRET` wylogowuje wszystkich naraz.
 
-Inne aplikacje trzeba dopisać do `CLIENTS` w `src/oauth/routes.ts`.
+Własną aplikację, np. bramkę MCP, dopuszcza zmienna `OAUTH_CLIENTS`: JSON z dokładnym adresem powrotu i nazwą na stronie logowania, np. `{"https://app.example/callback":"Moja bramka"}`. Wpisz tylko adresy, którym ufasz, bo dostają dostęp do konta Koleo.
 
 ## Utrudnienia
 
