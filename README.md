@@ -55,7 +55,7 @@ Własną aplikację, np. bramkę MCP, dopuszcza zmienna `OAUTH_CLIENTS`: JSON z 
 
 ## Własna wersja
 
-Nazwę i kolor stron logowania zmieniają `SERVER_NAME` i `UI_HUE`. Wygląd jest w `src/kit`, kopii tego samego katalogu z [mcp-template](https://github.com/Rei-x/mcp-template). Workflow `Sync kit` otwiera PR, gdy coś się tam zmieni. Jeśli chcesz rozwijać wygląd po swojemu, usuń `.github/workflows/sync-kit.yml`.
+Kolor stron zmienia `UI_HUE`, a nazwę na stronach błędów i nieznanych adresów `SERVER_NAME`. Wygląd jest w `src/kit`, kopii tego samego katalogu z [mcp-template](https://github.com/Rei-x/mcp-template). Workflow `Sync kit` otwiera PR, gdy coś się tam zmieni. Jeśli chcesz rozwijać wygląd po swojemu, usuń `.github/workflows/sync-kit.yml`.
 
 ## Utrudnienia
 
