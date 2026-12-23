@@ -53,6 +53,10 @@ Odłączenie konta: usuń połączenie w aplikacji. Aplikacja, która obsługuje
 
 Własną aplikację, np. bramkę MCP, dopuszcza zmienna `OAUTH_CLIENTS`: JSON z dokładnym adresem powrotu i nazwą na stronie logowania, np. `{"https://app.example/callback":"Moja bramka"}`. Wpisz tylko adresy, którym ufasz, bo dostają dostęp do konta Koleo.
 
+## Własna wersja
+
+Nazwę i kolor stron logowania zmieniają `SERVER_NAME` i `UI_HUE`. Wygląd jest w `src/kit`, kopii tego samego katalogu z [mcp-template](https://github.com/Rei-x/mcp-template). Workflow `Sync kit` otwiera PR, gdy coś się tam zmieni. Jeśli chcesz rozwijać wygląd po swojemu, usuń `.github/workflows/sync-kit.yml`.
+
 ## Utrudnienia
 
 `disruptions` pojawia się na liście narzędzi dopiero po ustawieniu `PLK_API_KEY`. Klucz jest bezpłatny: wniosek składa się na <https://pdp-api.plk-sa.pl>, trzeba potwierdzić e-mail, a PKP PLK aktywuje klucz w 3-5 dni roboczych. Pakiet Basic daje 100 zapytań na godzinę i 1000 na dobę, a serwer pamięta odpowiedź przez 5 minut. Regulamin wymaga podania źródła danych i zabrania udostępniania klucza.

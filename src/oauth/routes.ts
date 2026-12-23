@@ -4,11 +4,12 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 
+import type { AppEnv } from "@/env";
 import { ApiError, AuthError } from "@/kolej/http";
 import { isInvalidGrant, type Koleo } from "@/kolej/koleo";
 import type { Session } from "@/kolej/koleo-types";
 
-import { errorPage, loginPage } from "./page";
+import { errorPage, loginPage, pagesFor } from "./page";
 import { Sealer } from "./seal";
 
 export interface OAuthOptions {
@@ -105,7 +106,7 @@ export const createOAuth = ({
   const sealer = new Sealer(secret);
   const usedCodes = new Map<string, number>();
   const failures = new Map<string, { count: number; until: number }>();
-  const app = new Hono();
+  const app = new Hono<AppEnv>();
   const issue = (c: Context, session: Session, clientId: string) => {
     const expiresAt = session.expiresAt ?? Date.now() + DAY;
     return c.json(
@@ -204,10 +205,13 @@ export const createOAuth = ({
   app.get("/authorize", (c) => {
     const request = checkRequest(clients, c.req.query());
     if (request.error !== undefined)
-      return c.html(errorPage(request.error), 400);
+      return c.html(errorPage(pagesFor(c.env), request.error), 400);
     protect(c, request.redirect);
     return c.html(
-      loginPage({ params: request.params, returnTo: request.name })
+      loginPage(pagesFor(c.env), {
+        params: request.params,
+        returnTo: request.name,
+      })
     );
   });
 
@@ -241,12 +245,12 @@ export const createOAuth = ({
     const form = await c.req.parseBody();
     const request = checkRequest(clients, form);
     if (request.error !== undefined)
-      return c.html(errorPage(request.error), 400);
+      return c.html(errorPage(pagesFor(c.env), request.error), 400);
     protect(c, request.redirect);
     const email = field(form, "email").trim();
     const retry = (error: string, status: 400 | 429 | 502) =>
       c.html(
-        loginPage({
+        loginPage(pagesFor(c.env), {
           email,
           error,
           params: request.params,

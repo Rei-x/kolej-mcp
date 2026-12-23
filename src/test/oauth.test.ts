@@ -458,3 +458,35 @@ it("lets in an extra application only by its exact callback address", async () =
       "OAUTH_CLIENTS"
     );
 });
+
+describe("strony w przeglądarce", () => {
+  const open = (path: string, env = {}) =>
+    app.request(path, { headers: { Accept: "text/html" } }, env);
+
+  it("keeps the login form fields and policy", async () => {
+    const res = await open(`/authorize?${new URLSearchParams(params)}`);
+    const page = await res.text();
+    expect(res.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://capy.ai; frame-ancestors 'none'; base-uri 'none'"
+    );
+    expect(page).toContain('<form action="/authorize"');
+    const names = [
+      ...page.matchAll(/<input[^>]* name="([^"]+)"|<input name="([^"]+)"/g),
+    ];
+    expect(names.map((m) => m[1] ?? m[2]).sort()).toEqual(
+      [...Object.keys(params), "email", "password"].sort()
+    );
+    expect(page).toContain('value="a&amp;b"');
+    expect(page).not.toContain("<script");
+  });
+
+  it("shows a page for unknown addresses without repeating them", async () => {
+    const res = await open("/tajny-token", { SERVER_NAME: "Pociągi" });
+    const page = await res.text();
+    expect(res.status).toBe(404);
+    expect(page).toContain("Pociągi");
+    expect(page).not.toContain("tajny-token");
+    const other = await app.request("/tajny-token");
+    expect([other.status, await other.text()]).toEqual([404, "404 Not Found"]);
+  });
+});
