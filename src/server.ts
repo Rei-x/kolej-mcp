@@ -25,8 +25,10 @@ const server = Bun.serve({
 console.log(`MCP server listening on :${server.port}`);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.on(signal, () => {
-    void server.stop();
-    process.exit(0);
+  process.once(signal, () => {
+    // Przerwane odświeżenie zgubiłoby nowy token Koleo, więc kończymy trwające zapytania.
+    void Promise.race([server.stop(), Bun.sleep(8000)]).then(() =>
+      process.exit(0)
+    );
   });
 }
